@@ -1,5 +1,5 @@
 # BUILD SERVER
-FROM mcr.microsoft.com/dotnet/sdk:7.0-bullseye-slim AS server-builder
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS server-builder
 
 ADD ./vsfh-server /vsfh-server
 
@@ -21,16 +21,16 @@ RUN yarn install --frozen-lockfile
 RUN export NODE_OPTIONS=--openssl-legacy-provider && yarn run build
 
 # COMPRESS CLIENT
-FROM mcr.microsoft.com/dotnet/sdk:7.0-bullseye-slim AS compressor
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS compressor
 
 ADD ./vsfh-compressor /vsfh-compressor
 COPY --from=client-builder /vsfh-client/build /vsfh-client
 WORKDIR /vsfh-compressor
 
-RUN dotnet run -c Release -- --path /vsfh-client
+RUN dotnet run -c Release -- /vsfh-client
 
 # BUILD RUNTIME ENVIRONMENT
-FROM mcr.microsoft.com/dotnet/aspnet:7.0-bullseye-slim
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 
 WORKDIR /vsfh
 COPY --from=server-builder /vsfh-server/build .

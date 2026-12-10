@@ -131,7 +131,7 @@ public class FilesController : ControllerBase
         {
             trimmedFileName = $"{fileNameWithoutExtension}{extension}";
         }
-        HttpContext.Response.Headers.Add(
+        HttpContext.Response.Headers.Append(
             "Content-Disposition",
             $"attachment; filename*=UTF-8''{Uri.EscapeDataString(trimmedFileName)}");
     }

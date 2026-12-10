@@ -150,12 +150,19 @@ public static class VsfhCompressor
         await PrintStats("Zstd", totalZstdSizeBytes);
     }
 
-    public static Task Main(string[] args)
+    public static Task<int> Main(string[] args)
     {
-        var pathOption = new Argument<DirectoryInfo>("path", "Directory to compress");
+        var pathArgument = new Argument<DirectoryInfo>("path")
+        {
+            Description = "Directory to compress"
+        };
         var rootCommand = new RootCommand("Compresses static web content");
-        rootCommand.AddArgument(pathOption);
-        rootCommand.SetHandler(dir => Compress(dir.FullName), pathOption);
-        return rootCommand.InvokeAsync(args);
+        rootCommand.Arguments.Add(pathArgument);
+        rootCommand.SetAction(parseResult => 
+        {
+            var dir = parseResult.GetValue(pathArgument)!;
+            return Compress(dir.FullName);
+        });
+        return rootCommand.Parse(args).InvokeAsync();
     }
 }

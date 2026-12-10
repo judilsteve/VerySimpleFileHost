@@ -250,7 +250,7 @@ public static class VerySimpleFileHost
                     if(isHtml)
                     {
                         // Generated with https://addons.mozilla.org/en-US/firefox/addon/laboratory-by-mozilla/
-                        ctx.Context.Response.Headers.Add("Content-Security-Policy",
+                        ctx.Context.Response.Headers.Append("Content-Security-Policy",
                             "default-src 'none'; " +
                             "connect-src 'self'; " +
                             "font-src 'self' data:; " +

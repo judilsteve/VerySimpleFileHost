@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS builder
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS builder
 
 # NativeAOT build deps
 RUN apt-get update \
@@ -18,7 +18,7 @@ RUN dotnet publish \
     -p:PublishAot=true \
     -p:TreatWarningsAsErrors=true
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:9.0
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0
 
 COPY --from=builder /app/publish /app
 

@@ -84,12 +84,12 @@ public class CompressResponseAttribute : ActionFilterAttribute
         // TODO_JU Use pipelines? https://docs.microsoft.com/en-us/aspnet/core/fundamentals/middleware/request-response?view=aspnetcore-6.0
         if (preferredEncoding == Encoding.Brotli)
         {
-            response.Headers.Add("Content-Encoding", brotli);
+            response.Headers.Append("Content-Encoding", brotli);
             response.Body = new BrotliStream(response.Body, CompressionLevel.Fastest);
         }
         else // gzip
         {
-            response.Headers.Add("Content-Encoding", gzip);
+            response.Headers.Append("Content-Encoding", gzip);
             response.Body = new GZipStream(response.Body, CompressionLevel.Fastest);
         }
 
