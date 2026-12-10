@@ -255,14 +255,16 @@ public static class VerySimpleFileHost
                             "connect-src 'self'; " +
                             "font-src 'self' data:; " +
                             "form-action 'self'; " +
-                            "img-src 'self'; " +
+                            "img-src 'self' blob:;" +
                             "script-src 'self' 'unsafe-inline'; " + // 'unsafe-inline' is gross but required by various semantic-ui elements
                             "style-src 'self' 'unsafe-inline'; " +
                             "manifest-src 'self'; " +
                             "media-src 'self' "
                         );
                     }
-                }
+                },
+                ServeUnknownFileTypes = true,
+                DefaultContentType = "application/octet-stream"
             };
 
             app.UseMiddleware<FrontendRoutingMiddleware>();
