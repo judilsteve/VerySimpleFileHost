@@ -1,4 +1,4 @@
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace VerySimpleFileHost.Middleware;
@@ -14,9 +14,10 @@ public class ErrorResponseTypeFilter<T> : IOperationFilter
 
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
-        operation.Responses.Add(statusCode.ToString(), new()
+        operation.Responses ??= [];
+        operation.Responses.Add(statusCode.ToString(), new OpenApiResponse()
         {
-            Content = new Dictionary<string, OpenApiMediaType>()
+            Content = new Dictionary<string, IOpenApiMediaType>()
             {
                 {
                     "application/json", new OpenApiMediaType()

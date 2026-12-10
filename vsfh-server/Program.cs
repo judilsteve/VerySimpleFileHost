@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Net.Http.Headers;
+using System.CommandLine;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -35,23 +36,48 @@ public static class VerySimpleFileHost
     /// <summary>
     /// Very Simple File Host
     /// </summary>
-    /// <param name="createAdminAccount">
-    /// If provided, will not run VSFH, but instead add a new admin account and then exit.
-    /// </param>
-    /// <param name="hostnameOverride">
-    /// Hostname to display in the new admin account invite link (not used at runtime).
-    /// Useful when VSFH is running inside a container and the configured Kestrel host
-    /// would be unreachable from the host machine.
-    /// </param>
-    /// <param name="args">Extra args for Kestrel/ASP.NET</param>
-    public static async Task Main(bool createAdminAccount, string? hostnameOverride, string[] args)
+    public static async Task<int> Main(string[] args)
     {
-        var builder = WebApplication.CreateBuilder(args);
-        var configManager = BuildConfigManager(args, builder);
-        builder.WebHost.UseConfiguration(configManager);
+        var createAdminAccountOption = new Option<bool>("--create-admin-account")
+        {
+            Description = "If provided, will not run VSFH, but instead add a new admin account and then exit."
+        };
+        var hostnameOverrideOption = new Option<string?>("--hostname-override")
+        {
+            Description = "Hostname to display in the new admin account invite link (not used at runtime). " +
+                "Useful when VSFH is running inside a container and the configured Kestrel host " +
+                "would be unreachable from the host machine."
+        };
 
-        if(createAdminAccount) await CreateAdminAccount(configManager, hostnameOverride);
-        else await RunHost(builder, configManager);
+        var rootCommand = new RootCommand("Very Simple File Host")
+        {
+            createAdminAccountOption,
+            hostnameOverrideOption
+        };
+        // Anything we don't recognise (--urls, --Kestrel:..., etc.) is passed through to ASP.NET
+        rootCommand.TreatUnmatchedTokensAsErrors = false;
+
+        rootCommand.SetAction(async (parseResult, cancellationToken) =>
+        {
+            Console.WriteLine("Entrypoint");
+
+            var createAdminAccount = parseResult.GetValue(createAdminAccountOption);
+            var hostnameOverride = parseResult.GetValue(hostnameOverrideOption);
+            var aspNetArgs = parseResult.UnmatchedTokens.ToArray();
+
+            var builder = WebApplication.CreateBuilder(aspNetArgs);
+            var configManager = BuildConfigManager(aspNetArgs, builder);
+            builder.WebHost.UseConfiguration(configManager);
+
+            if(createAdminAccount) await CreateAdminAccount(configManager, hostnameOverride);
+            else await RunHost(builder, configManager);
+        });
+
+        // The ASP.NET host handles Ctrl+C / SIGTERM itself (including under systemd),
+        // so stop System.CommandLine from installing its own termination handler.
+        var invocationConfig = new InvocationConfiguration { ProcessTerminationTimeout = null };
+
+        return await rootCommand.Parse(args).InvokeAsync(invocationConfig);
     }
 
     private static string GetHost(IConfiguration config) => config
@@ -250,19 +276,21 @@ public static class VerySimpleFileHost
                     if(isHtml)
                     {
                         // Generated with https://addons.mozilla.org/en-US/firefox/addon/laboratory-by-mozilla/
-                        ctx.Context.Response.Headers.Add("Content-Security-Policy",
+                        ctx.Context.Response.Headers.Append("Content-Security-Policy",
                             "default-src 'none'; " +
                             "connect-src 'self'; " +
                             "font-src 'self' data:; " +
                             "form-action 'self'; " +
-                            "img-src 'self'; " +
+                            "img-src 'self' blob:;" +
                             "script-src 'self' 'unsafe-inline'; " + // 'unsafe-inline' is gross but required by various semantic-ui elements
                             "style-src 'self' 'unsafe-inline'; " +
                             "manifest-src 'self'; " +
                             "media-src 'self' "
                         );
                     }
-                }
+                },
+                ServeUnknownFileTypes = true,
+                DefaultContentType = "application/octet-stream"
             };
 
             app.UseMiddleware<FrontendRoutingMiddleware>();
@@ -287,4 +315,3 @@ public static class VerySimpleFileHost
         await app.RunAsync();
     }
 }
-
